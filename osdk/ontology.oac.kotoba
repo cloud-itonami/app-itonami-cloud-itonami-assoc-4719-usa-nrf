@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-assoc-4719-usa-nrf
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.nrfretailrulecatalog.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-assoc-4719-usa-nrf")
+  (:iri-base "https://itonami.cloud/ns/nrf-retail-rule-catalog#")
+
+  (class :nrf-retail-rule-catalog/RetailRuleCatalogEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:nrf-retail-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :nrf-retail-rule-catalog/entityId)
+    (:required [:nrf-retail-rule-catalog/entityId :nrf-retail-rule-catalog/ruleCode :nrf-retail-rule-catalog/ruleTitle :nrf-retail-rule-catalog/ruleBody :nrf-retail-rule-catalog/isicCode :nrf-retail-rule-catalog/effectiveDate :nrf-retail-rule-catalog/reviewStatus])
+    (:invariant "Every RetailRuleEntry must carry a non-empty ruleCode and an isicCode matching a registered IsicClassification.")
+    (:meaning "governed-artifact"))
+
+  (class :nrf-retail-rule-catalog/AssociationFact
+    (:extends [:kotoba/Resource])
+    (:implements [:nrf-retail-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :nrf-retail-rule-catalog/entityId)
+    (:required [:nrf-retail-rule-catalog/entityId :nrf-retail-rule-catalog/factKey :nrf-retail-rule-catalog/factValue :nrf-retail-rule-catalog/sourceAuthority :nrf-retail-rule-catalog/assertedAt :nrf-retail-rule-catalog/isVerified])
+    (:invariant "An AssociationFact cannot be marked isVerified=true unless its sourceAuthority is in the approved authority registry.")
+    (:meaning "source-authority-fact"))
+
+  (class :nrf-retail-rule-catalog/ComplianceGovernor
+    (:extends [:kotoba/Resource])
+    (:implements [:nrf-retail-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :nrf-retail-rule-catalog/entityId)
+    (:required [:nrf-retail-rule-catalog/entityId :nrf-retail-rule-catalog/governorName :nrf-retail-rule-catalog/iso3166Code :nrf-retail-rule-catalog/licenseType :nrf-retail-rule-catalog/socialImpactTags :nrf-retail-rule-catalog/lastPolicyUpdate])
+    (:invariant "A ComplianceGovernor must have exactly one iso3166Code and its licenseType must be a valid SPDX identifier.")
+    (:meaning "governance-body"))
+
+  (class :nrf-retail-rule-catalog/AuditLedgerRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:nrf-retail-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :nrf-retail-rule-catalog/entityId)
+    (:required [:nrf-retail-rule-catalog/entityId :nrf-retail-rule-catalog/actionType :nrf-retail-rule-catalog/actorId :nrf-retail-rule-catalog/occurredAt :nrf-retail-rule-catalog/payloadHash :nrf-retail-rule-catalog/isImmutable])
+    (:invariant "Once isImmutable=true, no subsequent DatascriptTransaction may modify the AuditLedgerRecord's payloadHash.")
+    (:meaning "immutable-audit-trail"))
+
+  (class :nrf-retail-rule-catalog/IsicClassification
+    (:extends [:kotoba/Resource])
+    (:implements [:nrf-retail-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :nrf-retail-rule-catalog/entityId)
+    (:required [:nrf-retail-rule-catalog/entityId :nrf-retail-rule-catalog/isicCode :nrf-retail-rule-catalog/isicLabel :nrf-retail-rule-catalog/sectionCode :nrf-retail-rule-catalog/divisionCode :nrf-retail-rule-catalog/linkedAssocCount])
+    (:invariant "An IsicClassification with isicCode='4719' must be linked to at least one AssociationFact asserting NRF membership alignment.")
+    (:meaning "taxonomy-anchor"))
+
+  (class :nrf-retail-rule-catalog/DatascriptTransaction
+    (:extends [:kotoba/Resource])
+    (:implements [:nrf-retail-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :nrf-retail-rule-catalog/entityId)
+    (:required [:nrf-retail-rule-catalog/entityId :nrf-retail-rule-catalog/txId :nrf-retail-rule-catalog/txData :nrf-retail-rule-catalog/appliedAt :nrf-retail-rule-catalog/isReversible :nrf-retail-rule-catalog/schemaVersion])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A DataScript EDN transaction used to apply ontology changes to the local datascript store."))
+
+  (relation :nrf-retail-rule-catalog/catalogEntryBelongsToClassification
+    (:from :nrf-retail-rule-catalog/RetailRuleCatalogEntry)
+    (:to :nrf-retail-rule-catalog/IsicClassification)
+    (:foreign-key :nrf-retail-rule-catalog/entityId))
+
+  (relation :nrf-retail-rule-catalog/governorOverseesCatalogEntries
+    (:from :nrf-retail-rule-catalog/ComplianceGovernor)
+    (:to :nrf-retail-rule-catalog/RetailRuleCatalogEntry)
+    (:foreign-key :nrf-retail-rule-catalog/entityId))
+
+  (relation :nrf-retail-rule-catalog/associationFactAssertedByGovernor
+    (:from :nrf-retail-rule-catalog/ComplianceGovernor)
+    (:to :nrf-retail-rule-catalog/AssociationFact)
+    (:foreign-key :nrf-retail-rule-catalog/entityId))
+
+  (relation :nrf-retail-rule-catalog/auditLedgerRecordsAction
+    (:from :nrf-retail-rule-catalog/AuditLedgerRecord)
+    (:to :nrf-retail-rule-catalog/RetailRuleCatalogEntry)
+    (:foreign-key :nrf-retail-rule-catalog/entityId))
+
+  (relation :nrf-retail-rule-catalog/datascriptTransactionModifiesEntry
+    (:from :nrf-retail-rule-catalog/DatascriptTransaction)
+    (:to :nrf-retail-rule-catalog/RetailRuleCatalogEntry)
+    (:foreign-key :nrf-retail-rule-catalog/entityId))
+
+  (action :nrf-retail-rule-catalog/publish-retail-rule-entry
+    (:target :nrf-retail-rule-catalog/RetailRuleCatalogEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Publishes a new or updated retail rule catalog entry under NRF governance, creating an audit ledger record."))
+
+  (action :nrf-retail-rule-catalog/assert-association-fact
+    (:target :nrf-retail-rule-catalog/AssociationFact)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Asserts a new fact about the NRF association with source authority and verification status."))
+
+  (action :nrf-retail-rule-catalog/seal-audit-ledger-record
+    (:target :nrf-retail-rule-catalog/AuditLedgerRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks an audit ledger record as immutable, preventing further modification."))
+
+  (action :nrf-retail-rule-catalog/apply-datascript-transaction
+    (:target :nrf-retail-rule-catalog/DatascriptTransaction)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Applies an EDN-encoded datascript transaction to update the ontology store."))
+
+  (action :nrf-retail-rule-catalog/retire-catalog-entry
+    (:target :nrf-retail-rule-catalog/RetailRuleCatalogEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Retires an existing retail rule catalog entry, setting its review status to retired."))
+
+)
